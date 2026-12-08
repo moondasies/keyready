@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>keyready - what can I really afford?</title>
+<style>
+  :root { --ink:#1d2433; --muted:#6b7385; --line:#e3e6ec; --bg:#f6f7f9; --card:#fff;
+          --salary:#3b5bdb; --cash:#e8590c; --ok:#2b8a3e; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:28px 24px 8px; max-width:1040px; margin:0 auto; }
+  header h1 { margin:0; font-size:26px; letter-spacing:-0.02em; }
+  header p { margin:6px 0 0; color:var(--muted); }
+  main { max-width:1040px; margin:0 auto; padding:16px 24px 40px; display:grid; grid-template-columns: 360px 1fr; gap:20px; }
+  @media (max-width: 820px) { main { grid-template-columns: 1fr; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px; }
+  label { display:block; font-size:13px; font-weight:600; margin:14px 0 6px; }
+  label:first-of-type { margin-top:0; }
+  .hint { font-weight:400; color:var(--muted); }
+  input, select { width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:10px; font-size:15px; background:#fbfbfc; }
+  input:focus, select:focus { outline:2px solid #c5d0fa; border-color:var(--salary); }
+  .new { border-left:3px solid var(--cash); padding-left:10px; margin-top:18px; }
+  .new .tag { font-size:11px; color:var(--cash); font-weight:700; text-transform:uppercase; letter-spacing:.06em; }
+  .numbers { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .num { border:1px solid var(--line); border-radius:12px; padding:14px; }
+  .num small { color:var(--muted); font-size:12px; display:block; }
+  .num b { font-size:24px; display:block; margin-top:4px; letter-spacing:-0.01em; }
+  .num.salary b { color:var(--salary); }
+  .num.cash b { color:var(--cash); }
+  .num.limit { border:2px solid var(--ink); }
+  .badge { display:inline-block; font-size:11px; font-weight:700; background:var(--ink); color:#fff; border-radius:999px; padding:2px 8px; margin-left:6px; vertical-align:middle; }
+  .realistic { margin-top:16px; padding:18px; border-radius:12px; background:#eef2ff; }
+  .realistic small { color:var(--muted); }
+  .realistic .big { font-size:34px; font-weight:700; letter-spacing:-0.02em; }
+  .bars { margin-top:18px; }
+  .bar { display:flex; align-items:center; gap:10px; margin:8px 0; font-size:13px; }
+  .bar span:first-child { width:120px; color:var(--muted); }
+  .track { flex:1; height:12px; background:#eceef2; border-radius:999px; overflow:hidden; }
+  .fill { height:100%; border-radius:999px; transition: width .35s ease; }
+  .explain { margin-top:18px; }
+  .explain h3 { font-size:14px; margin:0 0 8px; }
+  .explain p { margin:6px 0; line-height:1.5; }
+  .ready { margin-top:14px; padding:12px 14px; border-radius:10px; font-weight:600; }
+  .ready.ok { background:#ebfbee; color:var(--ok); }
+  .ready.wait { background:#fff4e6; color:#a6420a; }
+  details { margin-top:18px; font-size:13px; color:var(--muted); }
+  details table { border-collapse:collapse; margin-top:8px; }
+  details td { padding:4px 10px 4px 0; }
+  footer { max-width:1040px; margin:0 auto; padding:0 24px 30px; color:var(--muted); font-size:12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>keyready</h1>
+  <p>Most calculators tell you what your salary can borrow. This one also checks whether your savings can get you through the door.</p>
+</header>
+
+<main>
+  <section class="card" aria-label="Your details">
+    <label for="residency">Residency status</label>
+    <select id="residency">
+      <option value="resident">UAE resident (expat)</option>
+      <option value="national">UAE national</option>
+      <option value="nonResident">Non-resident</option>
+    </select>
+
+    <label for="income">Monthly income (AED)</label>
+    <input id="income" type="number" min="0" step="1000" value="20000">
+
+    <label for="debt">Monthly debt payments (AED) <span class="hint">car loan, cards</span></label>
+    <input id="debt" type="number" min="0" step="500" value="0">
+
+    <label for="years">Loan term (years)</label>
+    <input id="years" type="number" min="5" max="25" step="1" value="25">
+
+    <div class="new">
+      <div class="tag">The missing question</div>
+      <label for="cash">Cash you have today (AED) <span class="hint">savings you can use</span></label>
+      <input id="cash" type="number" min="0" step="10000" value="200000">
+
+      <label for="saving">You save each month (AED) <span class="hint">optional</span></label>
+      <input id="saving" type="number" min="0" step="500" value="5000">
+    </div>
+  </section>
+
+  <section class="card" aria-live="polite">
+    <div class="numbers">
+      <div class="num salary" id="salaryBox">
+        <small>Your salary supports</small>
+        <b id="salaryPrice">-</b>
+        <small id="salaryUpfront"></small>
+      </div>
+      <div class="num cash" id="cashBox">
+        <small>Your cash supports</small>
+        <b id="cashPrice">-</b>
+        <small id="cashNote"></small>
+      </div>
+    </div>
+
+    <div class="realistic">
+      <small>What you can realistically buy today</small>
+      <div class="big" id="realPrice">-</div>
+      <small id="realDetail"></small>
+    </div>
+
+    <div class="bars">
+      <div class="bar"><span>Cash needed</span><div class="track"><div class="fill" id="needBar" style="background:var(--salary)"></div></div><span id="needTxt"></span></div>
+      <div class="bar"><span>Cash you have</span><div class="track"><div class="fill" id="haveBar" style="background:var(--cash)"></div></div><span id="haveTxt"></span></div>
+    </div>
+
+    <div id="ready" class="ready"></div>
+
+    <div class="explain">
+      <h3>In plain words</h3>
+      <div id="explain"></div>
+    </div>
+
+    <details>
+      <summary>Assumptions (estimates, not a bank offer)</summary>
+      <table id="assume"></table>
+    </details>
+  </section>
+</main>
+
+<footer>Prototype by Srijita Chatterjee. Estimates only. Real eligibility depends on the bank, your documents and the property.</footer>
+
+<script src="affordability.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const ids = ['residency', 'income', 'debt', 'years', 'cash', 'saving'];
+  const fmt = KeyReady.fmtAED;
+
+  function render() {
+    const r = KeyReady.calculate({
+      residency: $('residency').value,
+      monthlyIncome: +$('income').value,
+      monthlyDebt: +$('debt').value,
+      years: Math.min(25, Math.max(1, +$('years').value || 25)),
+      cashToday: +$('cash').value,
+      monthlySavings: +$('saving').value
+    });
+
+    $('salaryPrice').textContent = fmt(r.income.price);
+    $('salaryUpfront').textContent = 'needs ' + fmt(r.income.upfront) + ' in cash';
+    $('cashPrice').textContent = fmt(r.cash.price);
+    $('cashNote').textContent = 'with ' + fmt(r.cash.available) + ' saved';
+
+    const cashLimits = r.realistic.limitedBy === 'cash';
+    $('salaryBox').classList.toggle('limit', !cashLimits);
+    $('cashBox').classList.toggle('limit', cashLimits);
+    document.querySelectorAll('.badge').forEach(b => b.remove());
+    const badge = document.createElement('span'); badge.className = 'badge'; badge.textContent = 'limit';
+    (cashLimits ? $('cashPrice') : $('salaryPrice')).appendChild(badge);
+
+    $('realPrice').textContent = fmt(r.realistic.price);
+    $('realDetail').textContent = 'Loan ' + fmt(r.realistic.loan) + ' · about ' + fmt(r.realistic.monthlyPayment) +
+      '/month at the stress-test rate · ' + fmt(r.realistic.upfront) + ' upfront';
+
+    const max = Math.max(r.income.upfront, r.cash.available, 1);
+    $('needBar').style.width = (r.income.upfront / max * 100) + '%';
+    $('haveBar').style.width = (r.cash.available / max * 100) + '%';
+    $('needTxt').textContent = fmt(r.income.upfront);
+    $('haveTxt').textContent = fmt(r.cash.available);
+
+    const ready = $('ready');
+    if (r.gap.cash === 0) {
+      ready.className = 'ready ok'; ready.textContent = 'Cash-ready for the full salary-based budget.';
+    } else if (r.gap.monthsToClose !== null) {
+      ready.className = 'ready wait';
+      ready.textContent = 'Short by ' + fmt(r.gap.cash) + '. Cash-ready in about ' + r.gap.monthsToClose + ' months at your savings rate.';
+    } else {
+      ready.className = 'ready wait'; ready.textContent = 'Short by ' + fmt(r.gap.cash) + ' for the salary-based budget.';
+    }
+
+    $('explain').innerHTML = '';
+    KeyReady.explain(r).forEach(line => { const p = document.createElement('p'); p.textContent = line; $('explain').appendChild(p); });
+
+    const a = r.assumptions;
+    $('assume').innerHTML = '';
+    [['Max share of income for all debt', (a.maxDebtBurden * 100) + '%'],
+     ['Stress-test rate', (a.stressRate * 100).toFixed(2) + '%'],
+     ['Max loan-to-value (this status)', Math.round(r.ltv * 100) + '%'],
+     ['Fees (transfer, registration, agent, bank)', (a.feeRate * 100).toFixed(1) + '% of price']]
+      .forEach(([k, v]) => { const tr = document.createElement('tr'); tr.innerHTML = '<td></td><td></td>';
+        tr.children[0].textContent = k; tr.children[1].textContent = v; $('assume').appendChild(tr); });
+  }
+
+  ids.forEach(id => $(id).addEventListener('input', render));
+  render();
+</script>
+</body>
+</html>
