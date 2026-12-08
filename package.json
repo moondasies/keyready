@@ -1,0 +1,9 @@
+{
+  "name": "keyready",
+  "version": "0.1.0",
+  "description": "Home affordability that checks your savings as well as your salary",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test"
+  }
+}
